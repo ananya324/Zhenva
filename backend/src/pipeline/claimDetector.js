@@ -15,7 +15,8 @@ async function classifySentences(sentences) {
   const groq = new Groq({ apiKey: config.groqKey });
 
   const response = await groq.chat.completions.create({
-    model: "llama-3.3-70b-versatile",
+    model: "qwen/qwen3.6-27b",
+    reasoning_effort: "none",
     messages: [
       {
         role: "system",

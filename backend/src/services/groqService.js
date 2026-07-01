@@ -6,7 +6,8 @@ const groq = new Groq({ apiKey: config.groqKey });
 async function extractClaims(text) {
   return withRetry(async () => {
     const response = await groq.chat.completions.create({
-      model: "llama-3.3-70b-versatile",
+      model: "qwen/qwen3.6-27b",
+      reasoning_effort: "none",   
       messages: [
         {
           role: "system",
@@ -28,10 +29,13 @@ Rules:
 
     const raw = response.choices[0].message.content.trim();
 
+    // remove <think>...</think> block if present
+    const cleaned = raw.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+
     try {
-      return JSON.parse(raw);
+      return JSON.parse(cleaned);
     } catch {
-      console.error("extractClaims parse error:", raw);
+      console.error("extractClaims parse error:", cleaned);
       return [];
     }
   })
@@ -43,7 +47,8 @@ async function generateVerdict(claim, searchResults, language = "english") {
     .join("\n");
 
   const response = await groq.chat.completions.create({
-    model: "llama-3.3-70b-versatile",
+    model: "qwen/qwen3.6-27b",
+    reasoning_effort: "none",   
     messages: [
       {
         role: "system",
@@ -87,12 +92,13 @@ IMPORTANT: verdict and reason must ALWAYS be in English regardless of anything e
   });
 
   const raw = response.choices[0].message.content.trim();
+  const cleaned = raw.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
 
   let parsed;
   try {
-    parsed = JSON.parse(raw);
+    parsed = JSON.parse(cleaned);
   } catch {
-    console.error("generateVerdict parse error:", raw);
+    console.error("generateVerdict parse error:", cleaned);
     return {
       verdict: "UNVERIFIED",
       reason: "Could not analyze this claim at the moment.",
@@ -107,7 +113,8 @@ IMPORTANT: verdict and reason must ALWAYS be in English regardless of anything e
 
   if (language !== "english") {
     const translateResponse = await groq.chat.completions.create({
-      model: "llama-3.3-70b-versatile",
+      model: "qwen/qwen3.6-27b",
+      reasoning_effort: "none",   
       messages: [
         {
           role: "user",
