@@ -1,10 +1,13 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { t } from "../utils/translations";
 
 export default function ImageInput({ onSubmit, loading, language }) {
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(null);
   const inputRef = useRef(null);
+
+  // release the preview's memory when it changes or the component goes away
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
   function handleFile(selected) {
     if (!selected) return;

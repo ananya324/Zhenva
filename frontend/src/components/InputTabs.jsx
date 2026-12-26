@@ -3,11 +3,12 @@ import { MessageSquare, Image, Video } from "lucide-react";
 import TextInput from "./TextInput";
 import ImageInput from "./ImageInput";
 import VideoInput from "./VideoInput";
+import { t } from "../utils/translations";
 
 const TABS = [
-  { id: "text",  label: "Message",    Icon: MessageSquare },
-  { id: "image", label: "Screenshot", Icon: Image },
-  { id: "video", label: "Video",      Icon: Video },
+  { id: "text",  labelKey: "tabMessage",    Icon: MessageSquare },
+  { id: "image", labelKey: "tabScreenshot", Icon: Image },
+  { id: "video", labelKey: "tabVideo",      Icon: Video },
 ];
 
 export default function InputTabs({ onSubmit, loading, language }) {
@@ -18,7 +19,7 @@ export default function InputTabs({ onSubmit, loading, language }) {
 
       {/* Tabs */}
       <div className="flex border-b border-orange-100">
-        {TABS.map(({ id, label, Icon }) => (
+        {TABS.map(({ id, labelKey, Icon }) => (
           <button
             key={id}
             onClick={() => setActiveTab(id)}
@@ -29,7 +30,7 @@ export default function InputTabs({ onSubmit, loading, language }) {
             }`}
           >
             <Icon className="w-4 h-4" />
-            <span>{label}</span>
+            <span>{t(language, labelKey)}</span>
           </button>
         ))}
       </div>

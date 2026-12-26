@@ -1,4 +1,6 @@
-export default function SourceList({ sources }) {
+import { t } from "../utils/translations";
+
+export default function SourceList({ sources, language }) {
   if (!sources || sources.length === 0) return null;
 
   const validSources = sources.filter(
@@ -10,7 +12,7 @@ export default function SourceList({ sources }) {
   return (
     <div className="mt-3">
       <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">
-        Sources
+        {t(language, "sourcesLabel")}
       </p>
       <ul className="space-y-1.5">
         {validSources.map((url, i) => (

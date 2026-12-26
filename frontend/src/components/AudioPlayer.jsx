@@ -1,9 +1,14 @@
-import { useState } from "react";
-import { speak, stopSpeaking } from "../utils/speech";
+import { useState, useEffect } from "react";
+import { speak, stopSpeaking, isSpeechSupported } from "../utils/speech";
 import { t } from "../utils/translations";
 
 export default function AudioPlayer({ text, language }) {
   const [playing, setPlaying] = useState(false);
+
+  // stop talking when the user leaves the page / checks another claim
+  useEffect(() => () => stopSpeaking(), []);
+
+  if (!isSpeechSupported()) return null;
 
   function handlePlay() {
     if (playing) {
@@ -11,17 +16,8 @@ export default function AudioPlayer({ text, language }) {
       setPlaying(false);
       return;
     }
-
-    speak(text, language);
     setPlaying(true);
-
-    // reset button when speech ends
-    const interval = setInterval(() => {
-      if (!window.speechSynthesis.speaking) {
-        setPlaying(false);
-        clearInterval(interval);
-      }
-    }, 500);
+    speak(text, language, () => setPlaying(false));
   }
 
   return (

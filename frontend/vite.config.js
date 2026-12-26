@@ -7,6 +7,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
   ],
+  test: { environment: 'jsdom', globals: true },
   server: {
     host: true,      // ← exposes to local network
     port: 5173,

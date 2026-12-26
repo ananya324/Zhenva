@@ -14,10 +14,9 @@ export default function Home({ language, onChangeLanguage }) {
 
   const { status, result: jobResult, error: jobError } = useJobPoller(jobId);
 
-  if (jobResult && !result) {
-    setResult(jobResult);
-    setJobId(null);
-  }
+  // a finished video job is shown like any other result; the poller only ever
+  // returns data for the current jobId, so a reset can't resurrect an old result
+  const shownResult = result || jobResult;
 
   async function handleSubmit(type, value) {
     setLoading(true);
@@ -54,8 +53,8 @@ export default function Home({ language, onChangeLanguage }) {
     setLoading(false);
   }
 
-  if (result) {
-    return <Result result={result} language={language} onReset={handleReset} />;
+  if (shownResult) {
+    return <Result result={shownResult} language={language} onReset={handleReset} />;
   }
 
   if (jobId) {
@@ -73,7 +72,7 @@ export default function Home({ language, onChangeLanguage }) {
                 onClick={handleReset}
                 className="mt-3 text-sm text-[#FF6B00] hover:underline font-medium"
               >
-                Try again
+                {t(language, "tryAgain")}
               </button>
             </div>
           )}
@@ -102,7 +101,7 @@ export default function Home({ language, onChangeLanguage }) {
 
         {/* Input */}
         {loading ? (
-          <Loader message={t(language, "loaderText")} />
+          <Loader language={language} messageKey="loaderText" />
         ) : (
           <InputTabs onSubmit={handleSubmit} loading={loading} language={language} />
         )}

@@ -17,16 +17,9 @@ const VERDICT_ICON = {
   UNVERIFIED: <HelpCircle    className="w-16 h-16 text-gray-400" />,
 };
 
-const VERDICT_MESSAGE = {
-  TRUE:       { en: "This is True",       hi: "यह सच है" },
-  FALSE:      { en: "This is False",      hi: "यह झूठ है" },
-  MISLEADING: { en: "This is Misleading", hi: "यह भ्रामक है" },
-  UNVERIFIED: { en: "Could not verify",   hi: "सत्यापित नहीं हो सका" },
-};
-
 export default function Result({ result, language, onReset }) {
   const style = VERDICT_STYLES[result.overallVerdict] || VERDICT_STYLES.UNVERIFIED;
-  const msg = VERDICT_MESSAGE[result.overallVerdict];
+  const verdictKey = VERDICT_STYLES[result.overallVerdict] ? result.overallVerdict : "UNVERIFIED";
 
   return (
     <div className="min-h-screen bg-[#FFF8F0]">
@@ -57,14 +50,14 @@ export default function Result({ result, language, onReset }) {
           {/* Icon + Verdict */}
           <div className="flex flex-col items-center text-center mb-6">
             <div className="mb-3">
-              {VERDICT_ICON[result.overallVerdict]}
+              {VERDICT_ICON[verdictKey]}
             </div>
             <p className={`text-3xl font-bold ${style.text}`}>
-              {msg?.en}
+              {t("english", `verdict${verdictKey}`)}
             </p>
             {language !== "english" && (
               <p className={`text-lg font-medium ${style.text} mt-1 opacity-80`}>
-                {msg?.hi}
+                {t(language, `verdict${verdictKey}`)}
               </p>
             )}
           </div>
@@ -77,13 +70,23 @@ export default function Result({ result, language, onReset }) {
             {result.overallExplanation}
           </p>
 
+          {/* Extra information, kept apart from the verdict so it can't contradict it */}
+          {result.additionalContext && (
+            <div className="mb-5 rounded-2xl bg-white/60 p-4">
+              <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">
+                {t(language, "additionalContext")}
+              </p>
+              <p className="text-sm text-gray-700 leading-relaxed">{result.additionalContext}</p>
+            </div>
+          )}
+
           {/* Audio */}
           <div className="mb-5">
             <AudioPlayer text={result.overallExplanation} language={language} />
           </div>
 
           {/* Sources */}
-          <SourceList sources={result.sources} />
+          <SourceList sources={result.sources} language={language} />
 
         </div>
 
