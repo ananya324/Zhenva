@@ -14,16 +14,25 @@ const VERDICT_COLOR = {
 
 function formatResult(inputType, originalInput, language, claims, verdicts) {
   const priority = ["FALSE", "MISLEADING", "UNVERIFIED", "TRUE"];
+  verdicts = verdicts || [];
 
-  const overallVerdict = verdicts.reduce((worst, v) => {
-    return priority.indexOf(v.verdict) < priority.indexOf(worst)
-      ? v.verdict
-      : worst;
-  }, "TRUE");
+  // no verdicts (or unknown ones) must never read as TRUE
+  const overallVerdict = verdicts.length === 0
+    ? "UNVERIFIED"
+    : verdicts.reduce((worst, v) => {
+        const rank = priority.includes(v.verdict) ? priority.indexOf(v.verdict) : priority.indexOf("UNVERIFIED");
+        return rank < priority.indexOf(worst) ? priority[rank] : worst;
+      }, "TRUE");
 
   // combine all explanations into one paragraph
   const overallExplanation = verdicts
     .map((v) => v.explanation)
+    .join(" ");
+
+  // extra information is kept apart from the verdict explanation so it can never contradict it
+  const additionalContext = verdicts
+    .map((v) => v.contextLocal ?? v.context)
+    .filter((c) => typeof c === "string" && c.trim())
     .join(" ");
 
   // collect all unique sources
@@ -38,6 +47,7 @@ function formatResult(inputType, originalInput, language, claims, verdicts) {
     language,
     inputType,
     overallExplanation,
+    additionalContext,
     sources: allSources,
     checkedAt: new Date().toISOString(),
   };

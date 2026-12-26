@@ -1,85 +1,60 @@
-const { extractClaims } = require("../services/groqService");
+const { extractClaims, classifySentences } = require("../services/groqService");
+const { config } = require("../config");
 
-// split text into individual sentences
+// split text into individual sentences / lines
 function splitIntoSentences(text) {
   return text
-    .split(/(?<=[।.!?])\s+/)   // split on Hindi danda, period, !, ?
+    .split(/(?<=[।.!?])\s+|\n+/) // Hindi danda, period, !, ?, or line break
     .map((s) => s.trim())
-    .filter((s) => s.length > 10);
+    .filter((s) => s.length > 10)
+    .slice(0, 40);
 }
 
-// pass 2 — check each sentence individually
-async function classifySentences(sentences) {
-  const { default: Groq } = require("groq-sdk");
-  const { config } = require("../config");
-  const groq = new Groq({ apiKey: config.groqKey });
-
-  const response = await groq.chat.completions.create({
-    model: "qwen/qwen3.6-27b",
-    reasoning_effort: "none",
-    messages: [
-      {
-        role: "system",
-        content: `You are a fact-checking assistant. 
-For each sentence, decide if it contains a specific verifiable factual claim.
-Return ONLY a raw JSON array of sentences that ARE factual claims.
-Ignore opinions, emotions, greetings, calls to action, and questions.
-No explanation, no markdown, no backticks.`,
-      },
-      {
-        role: "user",
-        content: `Classify these sentences:\n${JSON.stringify(sentences)}`,
-      },
-    ],
-    temperature: 0.1,
-    max_tokens: 500,
-  });
-
-  try {
-    return JSON.parse(response.choices[0].message.content.trim());
-  } catch {
-    return [];
-  }
+function tokens(s) {
+  return new Set(s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean));
 }
 
-// merge two arrays, remove duplicates and near-duplicates
-function mergeClaims(claims1, claims2) {
-  const all = [...claims1, ...claims2];
+function similar(a, b) {
+  const x = a.toLowerCase();
+  const y = b.toLowerCase();
+  if (x.includes(y) || y.includes(x)) return true;
+  const ta = tokens(a);
+  const tb = tokens(b);
+  if (ta.size === 0 || tb.size === 0) return false;
+  let shared = 0;
+  for (const w of ta) if (tb.has(w)) shared++;
+  return shared / (ta.size + tb.size - shared) >= 0.8; // Jaccard
+}
+
+// merge arrays, remove duplicates and near-duplicates
+function mergeClaims(claims1, claims2, max = config.maxClaims) {
   const unique = [];
-
-  for (const claim of all) {
-    // skip if a very similar claim already exists (over 80% similar)
-    const isDuplicate = unique.some((existing) => {
-      const a = existing.toLowerCase();
-      const b = claim.toLowerCase();
-      // simple check — if one contains the other, it's a duplicate
-      return a.includes(b) || b.includes(a);
-    });
-
-    if (!isDuplicate) unique.push(claim);
+  for (const claim of [...claims1, ...claims2]) {
+    if (typeof claim !== "string" || !claim.trim()) continue;
+    if (!unique.some((existing) => similar(existing, claim))) unique.push(claim.trim());
   }
-
-  // cap at 5 claims
-  return unique.slice(0, 5);
+  return unique.slice(0, max);
 }
 
 async function detectClaims(text) {
   if (!text || text.trim().length < 10) return [];
 
-  // run both passes in parallel
   const sentences = splitIntoSentences(text);
 
-  const [pass1, pass2] = await Promise.all([
-    extractClaims(text),                  // pass 1 — full text
-    classifySentences(sentences),         // pass 2 — sentence by sentence
+  // run both passes in parallel; one failing must not lose the other
+  const [pass1, pass2] = await Promise.allSettled([
+    extractClaims(text),
+    sentences.length ? classifySentences(sentences) : Promise.resolve([]),
   ]);
 
-  const merged = mergeClaims(
-    Array.isArray(pass1) ? pass1 : [],
-    Array.isArray(pass2) ? pass2 : [],
-  );
+  if (pass1.status === "rejected" && pass2.status === "rejected") throw pass1.reason;
+  if (pass1.status === "rejected") console.error("claim pass 1 failed:", pass1.reason?.message);
+  if (pass2.status === "rejected") console.error("claim pass 2 failed:", pass2.reason?.message);
 
-  return merged.filter((c) => typeof c === "string" && c.trim().length > 0);
+  return mergeClaims(
+    pass1.status === "fulfilled" ? pass1.value : [],
+    pass2.status === "fulfilled" ? pass2.value : [],
+  );
 }
 
-module.exports = { detectClaims };
+module.exports = { detectClaims, splitIntoSentences, mergeClaims };

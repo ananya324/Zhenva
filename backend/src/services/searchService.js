@@ -47,7 +47,7 @@ async function searchTrustedSources(claim) {
     });
 
     // clean up results — only return what groqService needs
-    return response.results.map((r) => ({
+    return (response.results || []).map((r) => ({
       title: r.title,
       content: r.content,
       url: r.url,
@@ -55,24 +55,8 @@ async function searchTrustedSources(claim) {
 
   } catch (err) {
     console.error("searchTrustedSources error:", err.message);
-    return [];   // if search fails, verifier still runs with no evidence → UNVERIFIED
+    return null;   // null = search failed (different from [] = nothing found), so the result is not cached
   }
 }
 
-module.exports = { searchTrustedSources };
-
-//User submits text
-//         ↓
-// extractClaims()
-//         ↓
-// "The Earth is flat"
-//         ↓
-// searchTrustedSources()
-//         ↓
-// Reuters, BBC, WHO articles
-//         ↓
-// generateVerdict()
-//         ↓
-// FALSE
-//         ↓
-// Save in MongoDB
+module.exports = { searchTrustedSources, TRUSTED_DOMAINS };
