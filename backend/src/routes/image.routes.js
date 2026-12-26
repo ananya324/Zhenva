@@ -1,24 +1,24 @@
 const { Router } = require("express");
 const multer = require("multer");
+const crypto = require("crypto");
 const { checkImage } = require("../controllers/image.controller");
+const { HttpError } = require("../utils");
+const { config } = require("../config");
+
+const EXT = { "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp" };
 
 const storage = multer.diskStorage({
-  destination: "uploads/",
-  filename: (req, file, cb) => {
-    cb(null, `${Date.now()}-${file.originalname}`);
-  },
+  destination: config.uploadDir,
+  // never trust the client's filename
+  filename: (req, file, cb) => cb(null, `${Date.now()}-${crypto.randomUUID()}${EXT[file.mimetype] || ".bin"}`),
 });
 
 const upload = multer({
   storage,
-  limits: { fileSize: 5 * 1024 * 1024 },   // 5mb max
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5mb max
   fileFilter: (req, file, cb) => {
-    const allowed = ["image/jpeg", "image/png", "image/webp"];
-    if (allowed.includes(file.mimetype)) {
-      cb(null, true);
-    } else {
-      cb(new Error("Only JPG, PNG, and WEBP images are allowed."));
-    }
+    if (EXT[file.mimetype]) cb(null, true);
+    else cb(new HttpError(400, "Only JPG, PNG, and WEBP images are allowed."));
   },
 });
 
