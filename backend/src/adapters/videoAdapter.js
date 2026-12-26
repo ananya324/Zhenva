@@ -2,22 +2,40 @@ const YTDlpWrap = require("yt-dlp-wrap").default;
 const { YoutubeTranscript } = require("youtube-transcript");
 const path = require("path");
 const fs = require("fs");
+const { config } = require("../config");
+const { removeFile } = require("../utils");
 
 const ytDlp = new YTDlpWrap();
 
+const PLATFORM_HOSTS = {
+  youtube: ["youtube.com", "youtu.be", "youtube-nocookie.com"],
+  instagram: ["instagram.com"],
+  facebook: ["facebook.com", "fb.watch", "fb.com"],
+};
+
+// exact host match (so https://evil.com/?x=youtube.com is rejected)
 function detectPlatform(url) {
-  if (url.includes("youtube.com") || url.includes("youtu.be")) return "youtube";
-  if (url.includes("instagram.com")) return "instagram";
-  if (url.includes("facebook.com") || url.includes("fb.watch")) return "facebook";
+  let host;
+  try {
+    const u = new URL(url);
+    if (u.protocol !== "http:" && u.protocol !== "https:") return "unknown";
+    host = u.hostname.toLowerCase();
+  } catch {
+    return "unknown";
+  }
+  for (const [platform, hosts] of Object.entries(PLATFORM_HOSTS)) {
+    if (hosts.some((h) => host === h || host.endsWith(`.${h}`))) return platform;
+  }
   return "unknown";
 }
 
 function extractVideoId(url) {
   const patterns = [
-    /(?:youtube\.com\/watch\?v=)([^&\n?#]+)/,
-    /(?:youtu\.be\/)([^&\n?#]+)/,
-    /(?:youtube\.com\/embed\/)([^&\n?#]+)/,
-    /(?:youtube\.com\/shorts\/)([^&\n?#]+)/,
+    /(?:youtube\.com\/watch\?(?:[^#]*&)?v=)([\w-]{6,})/,
+    /(?:youtu\.be\/)([\w-]{6,})/,
+    /(?:youtube(?:-nocookie)?\.com\/embed\/)([\w-]{6,})/,
+    /(?:youtube\.com\/shorts\/)([\w-]{6,})/,
+    /(?:youtube\.com\/live\/)([\w-]{6,})/,
   ];
   for (const pattern of patterns) {
     const match = url.match(pattern);
@@ -26,20 +44,22 @@ function extractVideoId(url) {
   return null;
 }
 
+function decodeEntities(s) {
+  return s
+    .replace(/&amp;/g, "&")
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">");
+}
+
 async function getYouTubeTranscript(url) {
+  const videoId = extractVideoId(url);
+  if (!videoId) throw new Error("Could not extract video ID from URL.");
+
   try {
-    const videoId = extractVideoId(url);
-
-    if (!videoId) {
-      throw new Error("Could not extract video ID from URL.");
-    }
-
-    console.log("Fetching transcript for video ID:", videoId);
-
-    const transcriptItems = await YoutubeTranscript.fetchTranscript(videoId);
-    const fullText = transcriptItems.map((t) => t.text).join(" ");
-    return fullText;
-
+    const items = await YoutubeTranscript.fetchTranscript(videoId);
+    return decodeEntities(items.map((t) => t.text).join(" "));
   } catch (err) {
     console.error("YouTube transcript error:", err.message);
     throw new Error("Could not fetch transcript for this video. It may not have captions enabled.");
@@ -47,44 +67,43 @@ async function getYouTubeTranscript(url) {
 }
 
 async function getReelTranscript(url) {
-  const outputPath = path.resolve("uploads", `reel_${Date.now()}.mp3`);
+  const base = `reel_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  const outputPath = path.join(config.uploadDir, `${base}.mp3`);
   try {
     await ytDlp.execPromise([
-      url,
+      "--no-playlist",
+      "--socket-timeout", "30",
+      "--max-filesize", "24M", // Whisper's upload limit is 25MB
       "--extract-audio",
       "--audio-format", "mp3",
-      "--output", outputPath,
-      "--no-playlist",
+      "--output", path.join(config.uploadDir, `${base}.%(ext)s`),
+      "--",
+      url,
     ]);
 
-    const audioBuffer = fs.readFileSync(outputPath);
-    const base64Audio = audioBuffer.toString("base64");
+    if (!fs.existsSync(outputPath)) throw new Error("No audio was downloaded.");
 
-    const { transcribeAudio } = require("../services/groqService");  // ← no S
-    const transcript = await transcribeAudio(base64Audio);
-
-    fs.unlinkSync(outputPath);
-    return transcript;
-
+    const base64Audio = (await fs.promises.readFile(outputPath)).toString("base64");
+    const { transcribeAudio } = require("../services/groqService");
+    return await transcribeAudio(base64Audio);
   } catch (err) {
-    if (fs.existsSync(outputPath)) fs.unlinkSync(outputPath);
     console.error("Reel transcript error:", err.message);
     throw new Error("Could not process this video. Please try a different link.");
+  } finally {
+    removeFile(outputPath);
   }
 }
 
 async function extractTextFromVideo(url) {
-  const platform = detectPlatform(url);
-
-  switch (platform) {
+  switch (detectPlatform(url)) {
     case "youtube":
-      return await getYouTubeTranscript(url);
+      return getYouTubeTranscript(url);
     case "instagram":
     case "facebook":
-      return await getReelTranscript(url);
+      return getReelTranscript(url);
     default:
       throw new Error("Unsupported platform. Please use YouTube, Instagram, or Facebook links.");
   }
 }
 
-module.exports = { extractTextFromVideo };
+module.exports = { extractTextFromVideo, detectPlatform, extractVideoId };

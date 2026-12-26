@@ -2,71 +2,47 @@ const Bull = require("bull");
 const Redis = require("ioredis");
 const { config } = require("../config");
 const { extractTextFromVideo } = require("../adapters/videoAdapter");
-const { detectClaims } = require("../pipeline/claimDetector");
-const { verifyClaims } = require("../pipeline/verifier");
-const { formatResult } = require("../pipeline/formatter");
+const { runCheck } = require("../pipeline/runCheck");
 const Job = require("../models/Job.model");
 
-
+// TLS only for rediss:// URLs (Upstash); plain redis://localhost must not use it,
+// and certificates are verified
 const redisOptions = {
-  tls: { rejectUnauthorized: false },
+  ...(config.redisUrl.startsWith("rediss://") ? { tls: {} } : {}),
   maxRetriesPerRequest: null,
   enableReadyCheck: false,
 };
 
-const subscriber = new Redis(config.redisUrl, redisOptions);
-const client = new Redis(config.redisUrl, redisOptions);
-const bclient = new Redis(config.redisUrl, redisOptions);
-
-
 const videoQueue = new Bull("video-jobs", {
-  createClient: (type) => {
-    switch (type) {
-      case "client":    return client;
-      case "subscriber": return subscriber;
-      case "bclient":   return bclient;
-      default:          return new Redis(config.redisUrl, redisOptions);
-    }
-  },
+  createClient: () => new Redis(config.redisUrl, redisOptions),
 });
 
-
-videoQueue.process(async (job) => {
+async function processVideoJob(job) {
   const { jobId, url, language } = job.data;
 
   try {
     await Job.findByIdAndUpdate(jobId, { status: "processing" });
 
-    const transcript = await extractTextFromVideo(url);
-    const truncated = transcript.slice(0, 3000);
+    const transcript = (await extractTextFromVideo(url)) || "";
+    const truncated = transcript.slice(0, config.maxTranscriptChars);
 
-    if (!truncated || truncated.trim().length < 10) {
+    if (truncated.trim().length < 10) {
       throw new Error("Could not extract any text from this video.");
     }
 
-    const claims = await detectClaims(truncated);
-
-    if (claims.length === 0) {
-      throw new Error("No verifiable claims found in this video.");
-    }
-
-    const verdicts = await verifyClaims(claims, language);
-    const result = formatResult("video", url, language, claims, verdicts);
-
+    // same cache + pipeline as text/image
+    const result = await runCheck("video", truncated, language, "No verifiable claims found in this video.");
     await Job.findByIdAndUpdate(jobId, { status: "done", result });
-
   } catch (err) {
     console.error("Job failed:", err.message);
-    await Job.findByIdAndUpdate(jobId, { status: "failed", error: err.message });
+    await Job.findByIdAndUpdate(jobId, { status: "failed", error: err.message || "Processing failed." });
   }
-});
+}
 
-videoQueue.on("completed", (job) => {
-  console.log(`Job ${job.data.jobId} completed`);
-});
+videoQueue.process(processVideoJob);
 
-videoQueue.on("failed", (job, err) => {
-  console.error(`Job ${job.data.jobId} failed:`, err.message);
-});
+videoQueue.on("completed", (job) => console.log(`Job ${job.data.jobId} completed`));
+videoQueue.on("failed", (job, err) => console.error(`Job ${job.data.jobId} failed:`, err.message));
+videoQueue.on("error", (err) => console.error("Queue error:", err.message));
 
-module.exports = { videoQueue };
+module.exports = { videoQueue, processVideoJob };

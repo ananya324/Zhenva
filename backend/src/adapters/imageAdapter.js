@@ -1,37 +1,17 @@
-const { extractTextFromImage } = require("../services/groqService");
 const fs = require("fs");
-const path = require("path");
+const { extractTextFromImage } = require("../services/groqService");
+const { removeFile } = require("../utils");
 
-async function extractTextFromImageFile(filePath) {
-    const absolutePath = path.resolve(filePath);
+const MEDIA_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
-    try {
-        // read the uploaded file and convert to base64
-        const fileBuffer = fs.readFileSync(absolutePath);
-        const base64Image = fileBuffer.toString("base64");
-
-        // detect media type from file extension
-        const ext = path.extname(filePath).toLowerCase();
-
-        const mediaTypeMap = {
-            ".jpg": "image/jpeg",
-            ".jpeg": "image/jpeg",
-            ".png": "image/png",
-            ".webp": "image/webp",
-        };
-
-        const mediaType = mediaTypeMap[ext] || "image/jpeg";
-
-        const extractedText = await extractTextFromImage(
-            base64Image,
-            mediaType
-        );
-
-        return extractedText;
-    } finally {
-       
-        fs.unlinkSync(absolutePath);
-    }
+async function extractTextFromImageFile(filePath, mimeType = "image/jpeg") {
+  try {
+    const base64Image = (await fs.promises.readFile(filePath)).toString("base64");
+    const mediaType = MEDIA_TYPES.includes(mimeType) ? mimeType : "image/jpeg";
+    return await extractTextFromImage(base64Image, mediaType);
+  } finally {
+    removeFile(filePath);
+  }
 }
 
 module.exports = { extractTextFromImageFile };
