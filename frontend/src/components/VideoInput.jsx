@@ -41,18 +41,22 @@ export default function VideoInput({ onSubmit, loading, language }) {
         <span className="text-lg">🔗</span>
         <input
           type="url"
+          inputMode="url"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           value={url}
           onChange={(e) => {
             setUrl(e.target.value);
             if (error) validate(e.target.value);
           }}
           placeholder={t(language, "videoPlaceholder")}
-          className="flex-1 text-sm text-gray-700 placeholder-gray-300 focus:outline-none bg-transparent"
+          className="min-w-0 flex-1 text-sm text-gray-700 placeholder-gray-300 focus:outline-none bg-transparent"
         />
         {url && (
           <button
             onClick={() => { setUrl(""); setError(""); }}
-            className="text-gray-300 hover:text-gray-500 text-sm"
+            className="shrink-0 w-8 h-8 text-gray-300 hover:text-gray-500 text-sm"
           >
             ✕
           </button>
@@ -79,11 +83,11 @@ export default function VideoInput({ onSubmit, loading, language }) {
         {t(language, "videoWarning")}
       </p>
 
-      <div className="flex justify-end">
+      <div className="flex sm:justify-end">
         <button
           onClick={handleSubmit}
           disabled={!url.trim() || loading}
-          className="px-6 py-2.5 bg-[#FF6B00] hover:bg-[#E05A00] disabled:bg-gray-200 disabled:cursor-not-allowed text-white text-sm font-bold rounded-2xl transition-all shadow-sm shadow-orange-200"
+          className="w-full sm:w-auto min-h-11 px-6 py-2.5 bg-[#FF6B00] hover:bg-[#E05A00] disabled:bg-gray-200 disabled:cursor-not-allowed text-white text-sm font-bold rounded-2xl transition-all shadow-sm shadow-orange-200"
         >
           {loading ? t(language, "processing") : t(language, "checkNow")}
         </button>

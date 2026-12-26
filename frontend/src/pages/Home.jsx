@@ -59,7 +59,7 @@ export default function Home({ language, onChangeLanguage }) {
 
   if (jobId) {
     return (
-      <div className="min-h-screen bg-[#FFF8F0] flex items-center justify-center px-4">
+      <div className="min-h-dvh bg-[#FFF8F0] flex items-center justify-center px-4">
         <div className="max-w-md w-full">
           <Loader
             language={language}
@@ -82,18 +82,18 @@ export default function Home({ language, onChangeLanguage }) {
   }
 
   return (
-    <div className="min-h-screen bg-[#FFF8F0] px-4 py-10">
+    <div className="min-h-dvh bg-[#FFF8F0] px-4 py-6 sm:py-10">
       <div className="max-w-xl mx-auto space-y-6">
 
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
             <h1 className="text-2xl font-bold text-gray-900">Zhenva</h1>
-            <p className="text-[#FF6B00] text-sm font-medium">{t(language, "tagline")}</p>
+            <p className="text-[#FF6B00] text-sm font-medium break-words">{t(language, "tagline")}</p>
           </div>
           <button
             onClick={onChangeLanguage}
-            className="text-xs text-gray-500 hover:text-[#FF6B00] border border-orange-200 rounded-xl px-3 py-1.5 bg-orange-50 transition-all"
+            className="shrink-0 min-h-11 text-xs text-gray-500 hover:text-[#FF6B00] border border-orange-200 rounded-xl px-3 py-1.5 bg-orange-50 transition-all"
           >
             🌐 {language.charAt(0).toUpperCase() + language.slice(1)}
           </button>

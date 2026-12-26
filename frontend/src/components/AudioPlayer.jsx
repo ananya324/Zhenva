@@ -23,7 +23,7 @@ export default function AudioPlayer({ text, language }) {
   return (
     <button
       onClick={handlePlay}
-      className="flex items-center gap-2 px-4 py-2 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-600 font-medium text-sm transition-all"
+      className="flex items-center gap-2 min-h-11 px-5 py-2 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-600 font-medium text-sm transition-all"
     >
       {playing ? (
         <>

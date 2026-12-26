@@ -41,7 +41,7 @@ export default function ImageInput({ onSubmit, loading, language }) {
           onClick={() => inputRef.current.click()}
           onDrop={handleDrop}
           onDragOver={(e) => e.preventDefault()}
-          className="w-full border-2 border-dashed border-orange-200 rounded-2xl p-10 flex flex-col items-center justify-center cursor-pointer hover:border-[#FF6B00] hover:bg-orange-50 transition-all"
+          className="w-full border-2 border-dashed border-orange-200 rounded-2xl p-6 sm:p-10 flex flex-col text-center items-center justify-center cursor-pointer hover:border-[#FF6B00] hover:bg-orange-50 transition-all"
         >
           <span className="text-3xl mb-3">🖼️</span>
           <p className="text-gray-500 text-sm font-medium">
@@ -67,18 +67,18 @@ export default function ImageInput({ onSubmit, loading, language }) {
           />
           <button
             onClick={handleClear}
-            className="absolute top-2 right-2 bg-white rounded-full w-7 h-7 flex items-center justify-center shadow text-gray-400 hover:text-red-500 text-sm"
+            className="absolute top-2 right-2 bg-white rounded-full w-10 h-10 flex items-center justify-center shadow text-gray-400 hover:text-red-500 text-sm"
           >
             ✕
           </button>
         </div>
       )}
 
-      <div className="flex justify-end">
+      <div className="flex sm:justify-end">
         <button
           onClick={() => onSubmit(file)}
           disabled={!file || loading}
-          className="px-6 py-2.5 bg-[#FF6B00] hover:bg-[#E05A00] disabled:bg-gray-200 disabled:cursor-not-allowed text-white text-sm font-bold rounded-2xl transition-all shadow-sm shadow-orange-200"
+          className="w-full sm:w-auto min-h-11 px-6 py-2.5 bg-[#FF6B00] hover:bg-[#E05A00] disabled:bg-gray-200 disabled:cursor-not-allowed text-white text-sm font-bold rounded-2xl transition-all shadow-sm shadow-orange-200"
         >
           {loading ? t(language, "checking") : t(language, "checkNow")}
         </button>

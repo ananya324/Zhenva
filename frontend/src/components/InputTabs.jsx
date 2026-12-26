@@ -23,20 +23,20 @@ export default function InputTabs({ onSubmit, loading, language }) {
           <button
             key={id}
             onClick={() => setActiveTab(id)}
-            className={`flex-1 flex items-center justify-center gap-2 py-4 text-sm font-semibold transition-all ${
+            className={`flex-1 min-w-0 min-h-14 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 py-2 sm:py-4 text-[11px] sm:text-sm leading-tight text-center font-semibold transition-all ${
               activeTab === id
                 ? "text-[#FF6B00] border-b-2 border-[#FF6B00] bg-orange-50"
                 : "text-gray-400 hover:text-gray-600"
             }`}
           >
-            <Icon className="w-4 h-4" />
-            <span>{t(language, labelKey)}</span>
+            <Icon className="w-4 h-4 shrink-0" />
+            <span className="break-words max-w-full">{t(language, labelKey)}</span>
           </button>
         ))}
       </div>
 
       {/* Active input */}
-      <div className="p-5">
+      <div className="p-4 sm:p-5">
         {activeTab === "text" && (
           <TextInput onSubmit={(val) => onSubmit("text", val)} loading={loading} language={language} />
         )}

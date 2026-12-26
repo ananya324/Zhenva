@@ -22,7 +22,7 @@ export default function Result({ result, language, onReset }) {
   const verdictKey = VERDICT_STYLES[result.overallVerdict] ? result.overallVerdict : "UNVERIFIED";
 
   return (
-    <div className="min-h-screen bg-[#FFF8F0]">
+    <div className="min-h-dvh bg-[#FFF8F0]">
 
       {/* Header */}
       <div className="bg-white border-b border-orange-100 px-4 py-4 sticky top-0 z-10">
@@ -35,24 +35,24 @@ export default function Result({ result, language, onReset }) {
           </div>
           <button
             onClick={onReset}
-            className="text-xs font-semibold text-[#FF6B00] border border-orange-200 rounded-xl px-3 py-1.5 bg-orange-50 transition-all hover:bg-orange-100"
+            className="min-h-11 shrink-0 text-xs font-semibold text-[#FF6B00] border border-orange-200 rounded-xl px-3 py-1.5 bg-orange-50 transition-all hover:bg-orange-100"
           >
             {t(language, "checkAnother")}
           </button>
         </div>
       </div>
 
-      <div className="max-w-xl mx-auto px-4 py-6">
+      <div className="max-w-xl mx-auto px-4 py-6 pb-10">
 
         {/* Single Result Box */}
-        <div className={`rounded-3xl border-2 p-6 ${style.bg} ${style.border}`}>
+        <div className={`rounded-3xl border-2 p-4 sm:p-6 ${style.bg} ${style.border}`}>
 
           {/* Icon + Verdict */}
           <div className="flex flex-col items-center text-center mb-6">
             <div className="mb-3">
               {VERDICT_ICON[verdictKey]}
             </div>
-            <p className={`text-3xl font-bold ${style.text}`}>
+            <p className={`text-2xl sm:text-3xl font-bold ${style.text}`}>
               {t("english", `verdict${verdictKey}`)}
             </p>
             {language !== "english" && (
@@ -66,7 +66,7 @@ export default function Result({ result, language, onReset }) {
           <div className={`border-t ${style.border} mb-5`} />
 
           {/* Combined Explanation */}
-          <p className={`text-base font-medium ${style.text} leading-relaxed mb-5`}>
+          <p className={`text-base font-medium ${style.text} leading-relaxed mb-5 break-words`}>
             {result.overallExplanation}
           </p>
 
@@ -97,7 +97,7 @@ export default function Result({ result, language, onReset }) {
           </p>
           <button
             onClick={onReset}
-            className="w-full py-4 bg-[#FF6B00] hover:bg-[#E05A00] text-white font-bold rounded-2xl transition-all shadow-md shadow-orange-200"
+            className="w-full min-h-14 py-4 bg-[#FF6B00] hover:bg-[#E05A00] text-white font-bold rounded-2xl transition-all shadow-md shadow-orange-200"
           >
             {t(language, "checkAnother")}
           </button>
