@@ -1,4 +1,4 @@
-# Zhenva — AI-Powered Fact-Checking for India
+# Zhenva — AI-Powered Fact-Checking 
 
 Zhenva is a fact-checking web app built for non-tech-savvy Indian users. Paste a WhatsApp forward, upload a screenshot, or drop a video link, and get a clear verdict in your own language, with audio playback.
 
