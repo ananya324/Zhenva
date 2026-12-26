@@ -43,7 +43,7 @@ require.cache[src("workers/jobQueue.js")] = {
 const Result = require("../src/models/Result.model");
 const Job = require("../src/models/Job.model");
 const db = { results: [], jobs: new Map() };
-Result.findOne = async ({ inputHash, language }) => db.results.find((r) => r.inputHash === inputHash && r.language === language) || null;
+Result.findOne = async (q) => db.results.find((r) => Object.entries(q).every(([k, v]) => r[k] === v)) || null;
 Result.create = async (doc) => { db.results.push(doc); return doc; };
 let n = 0;
 Job.create = async (doc) => { const _id = (++n).toString(16).padStart(24, "0"); const j = { _id, status: "pending", ...doc }; db.jobs.set(_id, j); return j; };
@@ -58,8 +58,11 @@ function happyGroq(verdict = "FALSE") {
     if (sys.includes("extract specific, verifiable")) return '```json\n["Hot water kills all viruses"]\n```';
     if (sys.includes("decide if it contains")) return '["Hot water kills all viruses."]';
     if (sys.includes("professional fact-checker"))
-      return `<think>hmm</think>{"verdict":"${verdict}","reason":"Hot water does not kill viruses in the body.","confidence":"HIGH","source_numbers":[1,9]}`;
-    if (user.includes("Translate this text")) return '"गर्म पानी वायरस नहीं मारता।"';
+      return `<think>hmm</think>{"verdict":"${verdict}","reason":"Hot water does not kill viruses in the body.","context":"","confidence":"HIGH","source_numbers":[1,9]}`;
+    if (user.includes("Translate the values")) {
+      const n = JSON.parse(user.slice(user.lastIndexOf("["), user.lastIndexOf("]") + 1)).length;
+      return "```json\n" + JSON.stringify(Array.from({ length: n }, () => ({ reason: "गर्म पानी वायरस नहीं मारता।", context: "" }))) + "\n```";
+    }
     throw new Error("unexpected prompt: " + sys.slice(0, 40));
   };
 }

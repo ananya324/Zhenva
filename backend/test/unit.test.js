@@ -114,9 +114,26 @@ describe("generateVerdict", () => {
     assert.equal(v.explanation, "गर्म पानी वायरस नहीं मारता।");
     assert.match(v.reason, /does not kill/);
   });
+  test("extra context is kept separate from the reason and translated together with it", async () => {
+    S.groqState.handler = (p) => {
+      const c = p.messages[p.messages.length - 1].content;
+      if (c.includes("Translate the values")) return '[{"reason":"R-hi","context":"C-hi"}]';
+      return '{"verdict":"TRUE","reason":"The scheme does aim for 1 crore homes.","context":"It also gives up to 300 free units a month.","confidence":"HIGH","source_numbers":[1]}';
+    };
+    const en = await groq.generateVerdict("c", results, "english");
+    assert.equal(en.verdict, "TRUE"); assert.match(en.context, /300/); assert.doesNotMatch(en.reason, /300/);
+    const hi = await groq.generateVerdict("c", results, "hindi");
+    assert.equal(hi.explanation, "R-hi"); assert.equal(hi.contextLocal, "C-hi"); assert.match(hi.context, /300/); // English original kept for re-translation
+    assert.equal(S.groqState.calls.filter((x) => x.messages[0].content.includes("Translate the values")).length, 1);
+  });
+  test("prompt tells the model reason and verdict must agree", async () => {
+    await groq.generateVerdict("c", results);
+    const p = S.groqState.calls[0].messages[1].content;
+    assert.match(p, /Consistency rules/); assert.match(p, /"context"/);
+  });
   test("translation failure falls back to English instead of failing", async () => {
     const base = S.happyGroq();
-    S.groqState.handler = (p) => { if (typeof p.messages[0].content === "string" && p.messages[0].content.includes("Translate")) throw new Error("x"); return base(p); };
+    S.groqState.handler = (p) => { if (typeof p.messages[0].content === "string" && p.messages[0].content.includes("Translate the values")) throw new Error("x"); return base(p); };
     const v = await groq.generateVerdict("c", results, "tamil");
     assert.equal(v.explanation, v.reason); assert.ok(!v.error);
   });

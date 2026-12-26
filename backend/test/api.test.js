@@ -42,10 +42,34 @@ describe("POST /api/check/text", () => {
     assert.equal(S.groqState.calls.length, before, "cache hit must not call Groq");
   });
 
-  test("cache is per language", async () => {
-    await post("/api/check/text", { text: TEXT, language: "hindi" });
-    const j = await (await post("/api/check/text", { text: TEXT, language: "english" })).json();
-    assert.equal(j.source, "fresh");
+  test("same text in another language reuses the verdict: one translation call, no search, no re-detection", async () => {
+    const en = await (await post("/api/check/text", { text: TEXT, language: "english" })).json();
+    assert.equal(en.source, "fresh");
+    const searches = S.tavilyState.calls;
+    S.groqState.calls = [];
+
+    const hi = await (await post("/api/check/text", { text: TEXT, language: "hindi" })).json();
+    assert.equal(hi.source, "cache-translated");
+    assert.equal(hi.overallVerdict, en.overallVerdict);
+    assert.equal(hi.overallExplanation, "गर्म पानी वायरस नहीं मारता।");
+    assert.deepEqual(hi.sources, en.sources);
+    assert.equal(S.tavilyState.calls, searches, "must not search again");
+    assert.equal(S.groqState.calls.length, 1, "exactly one (translation) Groq call");
+    assert.equal(S.db.results.length, 2);
+
+    S.groqState.calls = [];
+    assert.equal((await (await post("/api/check/text", { text: TEXT, language: "hindi" })).json()).source, "cache");
+    assert.equal(S.groqState.calls.length, 0);
+  });
+
+  test("translation failure on reuse falls back to English and is not cached as Hindi", async () => {
+    await post("/api/check/text", { text: TEXT, language: "english" });
+    const base = S.happyGroq();
+    S.groqState.handler = (p) => { if (String(p.messages.at(-1).content).includes("Translate the values")) throw new Error("x"); return base(p); };
+    const j = await (await post("/api/check/text", { text: TEXT, language: "tamil" })).json();
+    assert.equal(j.source, "cache-translated");
+    assert.match(j.overallExplanation, /does not kill/);
+    assert.equal(S.db.results.length, 1);
   });
 
   test("422 when no claims", async () => {
